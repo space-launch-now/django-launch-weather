@@ -20,15 +20,18 @@ def backfill_launches(
     since: datetime | date | None = None,
     force: bool = False,
     providers: Sequence[WeatherProvider] | None = None,
+    now: datetime | None = None,
 ) -> BackfillResult:
     """Write `liftoff` rows (`source=archive`) for past launches that have none.
 
     Groups by pad and day: one archive call per group. A launch that has a row is skipped, so a
     stopped run can be repeated. `since` drops launches with NET before it. `force=True`
-    replaces rows whose source is `archive`; a `model` row is never replaced.
+    replaces rows whose source is `archive`; a `model` row is never replaced. `now` (UTC, aware)
+    is the `fetched_at` of the rows written; it defaults to the current time.
     """
     result = BackfillResult()
     providers = load_providers() if providers is None else providers
+    now = datetime.now(UTC) if now is None else now
     cutoff = since.date() if isinstance(since, datetime) else since
     pending = [
         s
@@ -71,7 +74,7 @@ def backfill_launches(
             if reading is None:
                 result.no_data += 1
                 continue
-            fields = _row_fields(reading, spec.point, datetime.now(UTC), provider_name)
+            fields = _row_fields(reading, spec.point, now, provider_name)
             fields.update(valid_time=hour, source=Source.ARCHIVE, hourly=None)
             row = existing.get(spec.key)
             if row is None:
@@ -96,6 +99,7 @@ def backfill_launch(
     *,
     force: bool = False,
     providers: Sequence[WeatherProvider] | None = None,
+    now: datetime | None = None,
 ) -> BackfillResult:
     """Backfill one launch (one archive call). Same rules as `backfill_launches`."""
-    return backfill_launches([spec], force=force, providers=providers)
+    return backfill_launches([spec], force=force, providers=providers, now=now)

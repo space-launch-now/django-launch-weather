@@ -307,6 +307,11 @@ def test_backfill_not_supported_and_errors_are_counted():
     assert result.errors == 1 and result.written == 0
 
 
+def test_backfill_now_sets_fetched_at():
+    services.backfill_launch(past("A"), providers=[FakeProvider()], now=NOW)
+    assert row("A", S.LIFTOFF).fetched_at == NOW
+
+
 def test_backfill_falls_through_after_not_supported():
     nope, ok = FakeProvider("nope", archive=False), FakeProvider("ok")
     result = services.backfill_launch(past("A"), providers=[nope, ok])

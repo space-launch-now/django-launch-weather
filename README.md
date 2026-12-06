@@ -127,10 +127,12 @@ Other functions in `launch_weather.services`:
 - `refresh_due_forecasts(specs, now, *, max_requests=None)`: only the refresh step.
 - `take_liftoff_snapshot(spec, now)`: one launch, idempotent. Call it from your own signal if you
   want the freeze sooner than the next tick.
-- `backfill_launches(specs, *, since=None, force=False)` and `backfill_launch(spec)`: write
+- `backfill_launches(specs, *, since=None, force=False, now=None)` and
+  `backfill_launch(spec, *, force=False, now=None)`: write
   `liftoff` rows with `source="archive"` from reanalysis data, one call per pad and day. Launches
   that have a row are skipped, so you can stop and run again. `force=True` replaces `archive`
-  rows only; no call ever replaces a `model` row.
+  rows only; no call ever replaces a `model` row. `now` is the `fetched_at` of the rows written
+  (default: the current time).
 
 All of them take an optional `providers=[...]` list (for tests) and write times in UTC. Pass
 `now` as an aware datetime.
