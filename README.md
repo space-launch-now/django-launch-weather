@@ -222,7 +222,7 @@ make test   # uv run pytest
 make lint   # ruff check and ruff format --check
 ```
 
-Tests make no network call: they use a stub `requests` adapter and recorded-style fixtures.
+Tests make no network call: they use a stub `requests` adapter and hand-built fixtures.
 
 ## Licence
 
