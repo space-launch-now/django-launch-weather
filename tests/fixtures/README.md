@@ -4,4 +4,4 @@ These JSON files are **hand-built** from the response format shown on the Open-M
 documentation pages (`/en/docs` and `/en/docs/historical-weather-api`). No live call
 produced them, and the numbers are invented.
 
-Tasks#1687 replaces them with real replies once the paid API key exists.
+Replace them with real recorded replies once a paid API key exists.
