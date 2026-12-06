@@ -1,0 +1,76 @@
+[
+  {
+    "latitude": 28.5,
+    "longitude": -80.5,
+    "generationtime_ms": 0.2,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 3.0,
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "wind_speed_10m": "m/s",
+      "wind_direction_10m": "°",
+      "wind_gusts_10m": "m/s",
+      "cloud_cover": "%",
+      "cloud_cover_low": "%",
+      "cloud_cover_mid": "%",
+      "cloud_cover_high": "%",
+      "precipitation_probability": "%",
+      "weather_code": "wmo code"
+    },
+    "current": {
+      "time": "2026-12-06T12:15",
+      "interval": 900,
+      "temperature_2m": 23.4,
+      "wind_speed_10m": 4.2,
+      "wind_direction_10m": 110,
+      "wind_gusts_10m": 8.1,
+      "cloud_cover": 55,
+      "cloud_cover_low": 30,
+      "cloud_cover_mid": 20,
+      "cloud_cover_high": 25,
+      "precipitation_probability": 10,
+      "weather_code": 3
+    }
+  },
+  {
+    "latitude": 34.75,
+    "longitude": -120.5,
+    "generationtime_ms": 0.2,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 3.0,
+    "current_units": {
+      "time": "iso8601",
+      "interval": "seconds",
+      "temperature_2m": "°C",
+      "wind_speed_10m": "m/s",
+      "wind_direction_10m": "°",
+      "wind_gusts_10m": "m/s",
+      "cloud_cover": "%",
+      "cloud_cover_low": "%",
+      "cloud_cover_mid": "%",
+      "cloud_cover_high": "%",
+      "precipitation_probability": "%",
+      "weather_code": "wmo code"
+    },
+    "current": {
+      "time": "2026-12-06T12:15",
+      "interval": 900,
+      "temperature_2m": 15.1,
+      "wind_speed_10m": 2.0,
+      "wind_direction_10m": 270,
+      "wind_gusts_10m": 4.0,
+      "cloud_cover": 10,
+      "cloud_cover_low": 5,
+      "cloud_cover_mid": 0,
+      "cloud_cover_high": 5,
+      "precipitation_probability": 0,
+      "weather_code": 1
+    }
+  }
+]
