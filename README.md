@@ -85,11 +85,12 @@ from celery import shared_task
 from django.utils import timezone
 from launch_weather.services import run_tick, spec_from_launch
 
+
 @shared_task
 def weather_tick():
     now = timezone.now()
     launches = my_launch_queryset(now).select_related("pad__location", "status")
-    specs = [s for l in launches if (s := spec_from_launch(l, now))]
+    specs = [s for item in launches if (s := spec_from_launch(item, now))]
     result = run_tick(specs, now)
     return {"requests": result.refresh.requests, "errors": result.refresh.errors}
 ```
@@ -145,7 +146,8 @@ All of them take an optional `providers=[...]` list (for tests) and write times 
 
 ```python
 from launch_weather.services import spec_from_launch
-spec = spec_from_launch(launch, now)   # LaunchSpec or None
+
+spec = spec_from_launch(launch, now)  # LaunchSpec or None
 ```
 
 It reads plain attributes, so any Launch Library style object works: `id`, `net`,
@@ -180,8 +182,8 @@ Pass your own mapping with `spec_from_launch(launch, now, phase_of=my_phase)`, w
 ```python
 from launch_weather.services import best_snapshot, best_snapshots
 
-row = best_snapshot(str(launch.id))                 # LaunchWeather or None
-rows = best_snapshots([str(l.id) for l in launches])  # {launch_key: row}, one query
+row = best_snapshot(str(launch.id))  # LaunchWeather or None
+rows = best_snapshots([str(l.id) for item in launches])  # {launch_key: row}, one query
 ```
 
 The row to show is `liftoff` if it exists, else `now`, else `forecast`. Use `fetched_at` to show
@@ -196,6 +198,7 @@ Rows of a deleted launch stay, because the app has no foreign key. From time to 
 
 ```python
 from launch_weather.services import cleanup_orphans
+
 deleted = cleanup_orphans(str(pk) for pk in Launch.objects.values_list("id", flat=True))
 ```
 
@@ -209,7 +212,8 @@ the text "Weather: Open-Meteo" linking to <https://open-meteo.com/>:
 
 ```python
 from launch_weather.services import credit
-c = credit("open_meteo")   # Credit(text="Weather: Open-Meteo", url="https://open-meteo.com/")
+
+c = credit("open_meteo")  # Credit(text="Weather: Open-Meteo", url="https://open-meteo.com/")
 ```
 
 Open-Meteo's free API is for non-commercial use only. A site or app with ads or subscriptions is
