@@ -7,24 +7,17 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 
 from . import conf
-from .common import (
-    HOURLY_MAX_POINTS,
-    Source,
-    State,
-    _chunks,
-    _existing,
-    _row_fields,
-    _values,
-)
+from .common import HOURLY_MAX_POINTS, Source, State, row_fields, values
 from .models import LaunchWeather
 from .providers import ProviderError, Reading, WeatherProvider
+from .queries import chunks, existing
 from .registry import load_providers
 from .results import RefreshResult
 from .spec import LaunchSpec, horizon_end, nearest_hour, within_horizon
 
 
 def cadence_seconds(spec: LaunchSpec, now: datetime) -> int | None:
-    """Seconds between refreshes for one spec, or None when it gets no row (plan section 7)."""
+    """Seconds between refreshes for one spec, or None when it gets no row."""
     cadence = conf.get("CADENCE")
     if spec.phase == "in_progress":
         return cadence["in_progress"]
@@ -53,7 +46,7 @@ def _hourly(readings: list[Reading], spec: LaunchSpec, centre: datetime) -> list
     picked = [r for r in readings if lo <= r.valid_time <= hi]
     picked.sort(key=lambda r: abs(r.valid_time - centre))
     picked = sorted(picked[:HOURLY_MAX_POINTS], key=lambda r: r.valid_time)
-    return [{"valid_time": r.valid_time.isoformat(), **_values(r)} for r in picked]
+    return [{"valid_time": r.valid_time.isoformat(), **values(r)} for r in picked]
 
 
 def _fetch_in_batches(ask, pads, providers, result, budget):
@@ -67,7 +60,7 @@ def _fetch_in_batches(ask, pads, providers, result, budget):
     answers = []
     for provider in providers:
         mine = [p for p in remaining.values() if provider.covers(p)]
-        for batch in _chunks(mine, conf.get("BATCH_SIZE")):
+        for batch in chunks(mine, conf.get("BATCH_SIZE")):
             if budget is not None and budget[0] <= 0:
                 result.truncated = True
                 return answers, remaining
@@ -129,7 +122,7 @@ def _refresh_forecasts(due, now, providers, result, budget) -> None:
             if reading is None:
                 result.skipped += 1
                 continue
-            fields = _row_fields(reading, point, now, provider.name)
+            fields = row_fields(reading, point, now, provider.name)
             fields.update(
                 valid_time=hour, source=Source.MODEL, hourly=_hourly(readings, spec, hour)
             )
@@ -144,7 +137,7 @@ def _refresh_now(due, now, providers, result, budget) -> None:
     result.unresolved_pads += len(left)
     for provider, point, reading in answers:
         for spec in due[point.key]:
-            fields = _row_fields(reading, point, now, provider.name)
+            fields = row_fields(reading, point, now, provider.name)
             fields.update(valid_time=reading.valid_time, source=Source.MODEL, hourly=None)
             _write_row(spec, State.NOW, fields, result)
 
@@ -177,7 +170,7 @@ def refresh_due_forecasts(
         elif spec.phase == "in_progress":
             live[spec.point.key].append(spec)
 
-    rows = _existing(
+    rows = existing(
         (s.key for group in (*upcoming.values(), *live.values()) for s in group),
         [State.FORECAST, State.NOW],
     )

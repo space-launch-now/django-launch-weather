@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from .common import State, _chunks
+from .common import State
 from .models import LaunchWeather
+from .queries import chunks
 
 _STATE_RANK = {State.LIFTOFF: 0, State.NOW: 1, State.FORECAST: 2}
 
@@ -38,6 +39,6 @@ def cleanup_orphans(live_keys: Iterable[str], *, allow_empty: bool = False) -> i
     stored = set(LaunchWeather.objects.values_list("launch_key", flat=True).distinct())
     orphans = sorted(stored - live)
     deleted = 0
-    for chunk in _chunks(orphans, 500):
+    for chunk in chunks(orphans, 500):
         deleted += LaunchWeather.objects.filter(launch_key__in=chunk).delete()[0]
     return deleted

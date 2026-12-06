@@ -6,9 +6,11 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 
-from .common import Source, State, _existing, _row_fields
+from .common import Source, State, row_fields
+from .liftoff import create_liftoff
 from .models import LaunchWeather
 from .providers import NotSupported, ProviderError, WeatherProvider
+from .queries import existing
 from .registry import load_providers
 from .results import BackfillResult
 from .spec import LaunchSpec, nearest_hour
@@ -38,13 +40,13 @@ def backfill_launches(
         for s in specs
         if s.phase == "past" and (cutoff is None or s.net.astimezone(UTC).date() >= cutoff)
     ]
-    existing = {
-        key: row for (key, _), row in _existing([s.key for s in pending], [State.LIFTOFF]).items()
+    have = {
+        key: row for (key, _), row in existing([s.key for s in pending], [State.LIFTOFF]).items()
     }
 
     groups: dict[tuple[str, date], list[LaunchSpec]] = defaultdict(list)
     for spec in pending:
-        row = existing.get(spec.key)
+        row = have.get(spec.key)
         if row is not None and not (force and row.source == Source.ARCHIVE):
             result.skipped_existing += 1
             continue
@@ -74,13 +76,11 @@ def backfill_launches(
             if reading is None:
                 result.no_data += 1
                 continue
-            fields = _row_fields(reading, spec.point, now, provider_name)
+            fields = row_fields(reading, spec.point, now, provider_name)
             fields.update(valid_time=hour, source=Source.ARCHIVE, hourly=None)
-            row = existing.get(spec.key)
+            row = have.get(spec.key)
             if row is None:
-                _, created = LaunchWeather.objects.get_or_create(
-                    launch_key=spec.key, state=State.LIFTOFF, defaults=fields
-                )
+                _, created = create_liftoff(spec, fields)
                 if created:
                     result.written += 1
                 else:

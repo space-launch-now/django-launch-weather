@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 
 from .models import LaunchWeather
@@ -27,18 +26,14 @@ State = LaunchWeather.State
 Source = LaunchWeather.Source
 
 
-def _chunks(items: Sequence, size: int):
-    for i in range(0, len(items), max(size, 1)):
-        yield items[i : i + size]
+def values(source: Reading | LaunchWeather) -> dict:
+    """The weather values of a reading or a stored row."""
+    return {name: getattr(source, name) for name in VALUE_FIELDS}
 
 
-def _values(reading: Reading) -> dict:
-    return {name: getattr(reading, name) for name in VALUE_FIELDS}
-
-
-def _row_fields(reading: Reading, point: Point, fetched_at: datetime, provider: str) -> dict:
+def row_fields(reading: Reading, point: Point, fetched_at: datetime, provider: str) -> dict:
     return {
-        **_values(reading),
+        **values(reading),
         "latitude": point.latitude,
         "longitude": point.longitude,
         "fetched_at": fetched_at,
@@ -47,13 +42,13 @@ def _row_fields(reading: Reading, point: Point, fetched_at: datetime, provider: 
     }
 
 
-def _existing(keys: Iterable[str], states: Sequence[str]) -> dict[tuple[str, str], LaunchWeather]:
-    rows = {}
-    for chunk in _chunks(sorted(set(keys)), 500):
-        for row in LaunchWeather.objects.filter(launch_key__in=chunk, state__in=states):
-            rows[(row.launch_key, row.state)] = row
-    return rows
-
-
-def _existing_one(key: str, state: str) -> LaunchWeather | None:
-    return _existing([key], [state]).get((key, state))
+def fields_from_row(row: LaunchWeather) -> dict:
+    """The row fields copied from a stored row, for writing a copy of it."""
+    return {
+        **values(row),
+        "latitude": row.latitude,
+        "longitude": row.longitude,
+        "fetched_at": row.fetched_at,
+        "provider": row.provider,
+        "model_name": row.model_name,
+    }
