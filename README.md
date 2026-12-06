@@ -90,7 +90,7 @@ from launch_weather.services import run_tick, spec_from_launch
 def weather_tick():
     now = timezone.now()
     launches = my_launch_queryset(now).select_related("pad__location", "status")
-    specs = [s for item in launches if (s := spec_from_launch(item, now))]
+    specs = [spec for item in launches if (spec := spec_from_launch(item, now))]
     result = run_tick(specs, now)
     return {"requests": result.refresh.requests, "errors": result.refresh.errors}
 ```
