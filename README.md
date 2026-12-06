@@ -183,7 +183,7 @@ Pass your own mapping with `spec_from_launch(launch, now, phase_of=my_phase)`, w
 from launch_weather.services import best_snapshot, best_snapshots
 
 row = best_snapshot(str(launch.id))  # LaunchWeather or None
-rows = best_snapshots([str(l.id) for item in launches])  # {launch_key: row}, one query
+rows = best_snapshots([str(item.id) for item in launches])  # {launch_key: row}, one query
 ```
 
 The row to show is `liftoff` if it exists, else `now`, else `forecast`. Use `fetched_at` to show
