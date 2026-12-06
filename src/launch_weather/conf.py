@@ -13,7 +13,7 @@ DEFAULTS: dict[str, Any] = {
     "OPEN_METEO_BASE_URL": "",
     "BATCH_SIZE": 20,
     "HORIZON_DAYS": 16,
-    # Seconds between refreshes, by distance to NET (plan section 7).
+    # Seconds between refreshes, by distance to NET.
     "CADENCE": {
         "within_24h": 30 * 60,
         "within_7d": 3 * 60 * 60,

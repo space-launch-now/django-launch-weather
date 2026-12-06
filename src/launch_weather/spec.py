@@ -57,7 +57,7 @@ def status_id(launch: Any) -> int | None:
 
 
 def default_phase(launch: Any, now: datetime) -> Phase | None:
-    """The default status mapping (plan section 8).
+    """The default status mapping.
 
     - past: status 3, 4, 7, 9 or 6 (6 = In Flight: the rocket has left the pad).
     - in_progress: open status (1, 2, 5, 8) and now >= window_start, until 6 h after window_end.
