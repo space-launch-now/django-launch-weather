@@ -22,7 +22,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "HOURLY_BEFORE": 6,
     "HOURLY_AFTER": 6,
-    # UNVERIFIED: the Open-Meteo docs name these datasets but not their API values.
+    # Archive model values, checked against the paid archive host on 2026-12-07.
     "ARCHIVE_IFS_MODEL": "ecmwf_ifs",
     "ARCHIVE_ERA5_MODEL": "era5_seamless",
     "REQUEST_TIMEOUT": 30,
