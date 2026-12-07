@@ -1,7 +1,7 @@
 # Recorded-reply fixtures
 
 These JSON files are real replies from the paid Open-Meteo hosts, recorded on 2026-12-07
-(Standard plan). Each file is the reply body as the provider sent it. The API key was
+(Professional plan). Each file is the reply body as the provider sent it. The API key was
 never part of a reply, so nothing was removed from the bodies.
 
 | File | Host | Request |
