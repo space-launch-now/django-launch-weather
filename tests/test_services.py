@@ -143,8 +143,8 @@ def test_429_from_open_meteo_is_counted_and_next_batch_is_written(stub, settings
     session, adapter = stub
     adapter.queue({"error": True, "reason": "slow down"}, status=429, headers={"Retry-After": "3"})
     adapter.queue(load("forecast_one_pad"))
-    now = datetime(2026, 12, 6, 0, 30, tzinfo=UTC)
-    net = datetime(2026, 12, 6, 3, 10, tzinfo=UTC)
+    now = datetime(2026, 12, 8, 0, 30, tzinfo=UTC)
+    net = datetime(2026, 12, 8, 3, 10, tzinfo=UTC)
     specs = [make_spec("L1", "pad-a", net=net), make_spec("L2", "pad-b", net=net)]
 
     result = services.run_tick(specs, now, providers=[OpenMeteoProvider(session)])
@@ -154,7 +154,7 @@ def test_429_from_open_meteo_is_counted_and_next_batch_is_written(stub, settings
     assert not LaunchWeather.objects.filter(launch_key="L1").exists()
     r = row("L2", S.FORECAST)
     assert r.provider == "open_meteo" and r.model_name == "best_match"
-    assert r.valid_time == datetime(2026, 12, 6, 3, tzinfo=UTC)
+    assert r.valid_time == datetime(2026, 12, 8, 3, tzinfo=UTC)
 
 
 def test_failure_keeps_the_last_good_row():
