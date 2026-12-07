@@ -13,8 +13,8 @@ from launch_weather.providers import (
 )
 from tests.stub import load
 
-A = Point("pad-a", 28.5, -80.5)
-B = Point("pad-b", 34.75, -120.5)
+A = Point("pad-a", 28.5619, -80.5773)  # Cape Canaveral SLC-40
+B = Point("pad-b", 5.239, -52.768)  # Kourou ELA-3
 
 
 def provider(stub, **kw):
@@ -32,41 +32,41 @@ def test_credit_and_covers(stub):
 def test_forecast_batches_pads_and_maps(stub):
     p, adapter = provider(stub)
     adapter.queue(load("forecast_two_pads"))
-    start = datetime(2026, 12, 6, 1, tzinfo=UTC)
-    end = datetime(2026, 12, 6, 4, tzinfo=UTC)
+    start = datetime(2026, 12, 8, 1, tzinfo=UTC)
+    end = datetime(2026, 12, 8, 4, tzinfo=UTC)
     out = p.forecast([A, B], start, end)
 
     q = adapter.query()
     assert adapter.host() == "api.open-meteo.com"
     assert adapter.path() == "/v1/forecast"
-    assert q["latitude"] == "28.5,34.75"
-    assert q["longitude"] == "-80.5,-120.5"
+    assert q["latitude"] == "28.5619,5.239"
+    assert q["longitude"] == "-80.5773,-52.768"
     assert q["wind_speed_unit"] == "ms"
     assert q["temperature_unit"] == "celsius"
     assert q["timezone"] == "GMT"
     assert "models" not in q and "apikey" not in q
     assert "precipitation_probability" in q["hourly"]
-    assert q["start_date"] == "2026-12-06" and q["end_date"] == "2026-12-06"
+    assert q["start_date"] == "2026-12-08" and q["end_date"] == "2026-12-08"
 
     assert set(out) == {"pad-a", "pad-b"}
     assert [r.valid_time.hour for r in out["pad-a"]] == [1, 2, 3, 4]
     r = out["pad-a"][0]
     assert isinstance(r, Reading)
     assert r.valid_time.tzinfo is UTC
-    assert r.wind_speed_ms == 3.4
-    assert r.wind_gust_ms == 6.5
-    assert r.wind_direction_deg == 95
-    assert r.cloud_low_pct == 15 and r.cloud_mid_pct == 10 and r.cloud_high_pct == 5
-    assert r.precip_probability_pct == 0
-    assert r.weather_code == 2 and isinstance(r.weather_code, int)
+    assert r.wind_speed_ms == 2.3
+    assert r.wind_gust_ms == 5.4
+    assert r.wind_direction_deg == 225
+    assert r.cloud_low_pct == 47 and r.cloud_mid_pct == 0 and r.cloud_high_pct == 6
+    assert r.precip_probability_pct == 2
+    assert r.weather_code == 1 and isinstance(r.weather_code, int)
     assert r.model_name == "best_match"
-    assert out["pad-b"][0].weather_code == 95
+    assert out["pad-b"][0].weather_code == 55
 
 
 def test_forecast_single_pad_object_reply(stub):
     p, adapter = provider(stub)
     adapter.queue(load("forecast_one_pad"))
-    out = p.forecast([A], datetime(2026, 12, 6, tzinfo=UTC), datetime(2026, 12, 6, 5, tzinfo=UTC))
+    out = p.forecast([A], datetime(2026, 12, 8, tzinfo=UTC), datetime(2026, 12, 8, 5, tzinfo=UTC))
     assert len(out["pad-a"]) == 6
 
 
@@ -76,9 +76,9 @@ def test_current(stub):
     out = p.current([A, B])
     assert "current" in adapter.query()
     assert "hourly" not in adapter.query()
-    assert out["pad-a"].temperature_c == 23.4
-    assert out["pad-a"].valid_time == datetime(2026, 12, 6, 12, 15, tzinfo=UTC)
-    assert out["pad-b"].wind_direction_deg == 270
+    assert out["pad-a"].temperature_c == 23.6
+    assert out["pad-a"].valid_time == datetime(2026, 12, 7, 13, 45, tzinfo=UTC)
+    assert out["pad-b"].wind_direction_deg == 78
 
 
 def test_archive_ifs_from_2017(stub):
@@ -91,8 +91,8 @@ def test_archive_ifs_from_2017(stub):
     assert q["models"] == "ecmwf_ifs"
     assert q["start_date"] == "2024-03-10"
     assert "precipitation_probability" not in q["hourly"]
-    assert len(out) == 4
-    assert out[0].wind_gust_ms == 9.0
+    assert len(out) == 24
+    assert out[0].wind_gust_ms == 8.5
     assert out[0].precip_probability_pct is None
     assert out[0].model_name == "ecmwf_ifs"
 
@@ -102,8 +102,10 @@ def test_archive_era5_land_before_2017_with_null_gusts(stub):
     adapter.queue(load("archive_era5_land"))
     out = p.archive(A, date(2010, 6, 1), date(2010, 6, 1))
     assert adapter.query()["models"] == "era5_land"
-    assert out[0].wind_gust_ms is None
-    assert out[0].weather_code is None
+    # Recorded: ERA5-Land returns temperature only at this coastal pad.
+    assert out[0].temperature_c == 26.4
+    assert out[0].wind_speed_ms is None and out[0].wind_gust_ms is None
+    assert out[0].cloud_cover_pct is None and out[0].weather_code is None
     assert out[0].model_name == "era5_land"
 
 
@@ -115,7 +117,7 @@ def test_archive_range_across_2017_makes_two_calls(stub):
     assert [adapter.query(i)["models"] for i in (0, 1)] == ["era5_land", "ecmwf_ifs"]
     assert adapter.query(0)["end_date"] == "2016-12-31"
     assert adapter.query(1)["start_date"] == "2017-01-01"
-    assert len(out) == 8
+    assert len(out) == 48
 
 
 def test_api_key_uses_customer_host(stub):
@@ -134,14 +136,14 @@ def test_key_from_settings(stub, settings):
     settings.LAUNCH_WEATHER = {"OPEN_METEO_API_KEY": "from-settings"}
     p, adapter = provider(stub)
     adapter.queue(load("forecast_one_pad"))
-    p.forecast([A], datetime(2026, 12, 6, tzinfo=UTC), datetime(2026, 12, 6, 5, tzinfo=UTC))
+    p.forecast([A], datetime(2026, 12, 8, tzinfo=UTC), datetime(2026, 12, 8, 5, tzinfo=UTC))
     assert adapter.query()["apikey"] == "from-settings"
 
 
 def test_base_url_setting(stub):
     p, adapter = provider(stub, base_url="https://example.test/")
     adapter.queue(load("forecast_one_pad"))
-    p.forecast([A], datetime(2026, 12, 6, tzinfo=UTC), datetime(2026, 12, 6, 5, tzinfo=UTC))
+    p.forecast([A], datetime(2026, 12, 8, tzinfo=UTC), datetime(2026, 12, 8, 5, tzinfo=UTC))
     assert adapter.host() == "example.test"
     assert adapter.path() == "/v1/forecast"
 
@@ -164,9 +166,17 @@ def test_429_without_header(stub):
 
 def test_400_raises_provider_error_with_reason(stub):
     p, adapter = provider(stub)
-    adapter.queue(load("error_400"), 400)
+    adapter.queue(load("error_bad_variable"), 400)
     with pytest.raises(ProviderError, match="Cannot initialize") as info:
         p.current([A])
+    assert not isinstance(info.value, RateLimited)
+
+
+def test_400_out_of_range_date_carries_the_reason(stub):
+    p, adapter = provider(stub)
+    adapter.queue(load("error_out_of_range"), 400)
+    with pytest.raises(ProviderError, match="out of allowed range") as info:
+        p.forecast([A], datetime(2027, 12, 8, tzinfo=UTC), datetime(2027, 12, 9, tzinfo=UTC))
     assert not isinstance(info.value, RateLimited)
 
 
@@ -184,7 +194,7 @@ def test_wrong_location_count(stub):
     p, adapter = provider(stub)
     adapter.queue(load("forecast_one_pad"))
     with pytest.raises(ProviderError):
-        p.forecast([A, B], datetime(2026, 12, 6, tzinfo=UTC), datetime(2026, 12, 6, 5, tzinfo=UTC))
+        p.forecast([A, B], datetime(2026, 12, 8, tzinfo=UTC), datetime(2026, 12, 8, 5, tzinfo=UTC))
 
 
 def test_transport_failure_is_provider_error():
