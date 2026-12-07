@@ -8,8 +8,9 @@ from datetime import datetime, timedelta
 
 from . import conf
 from .common import HOURLY_MAX_POINTS, Source, State, row_fields, values
+from .fetch import ask as fetch_ask
 from .models import LaunchWeather
-from .providers import ProviderError, Reading, WeatherProvider
+from .providers import Reading, WeatherProvider
 from .queries import chunks, existing
 from .registry import load_providers
 from .results import RefreshResult
@@ -49,28 +50,44 @@ def _hourly(readings: list[Reading], spec: LaunchSpec, centre: datetime) -> list
     return [{"valid_time": r.valid_time.isoformat(), **values(r)} for r in picked]
 
 
+class Budget:
+    """A cap on the requests one run may make. `limit=None` means no cap."""
+
+    def __init__(self, limit: int | None = None) -> None:
+        self.left = limit
+
+    def take(self) -> bool:
+        """Use one request. False when none is left."""
+        if self.left is None:
+            return True
+        if self.left <= 0:
+            return False
+        self.left -= 1
+        return True
+
+
 def _fetch_in_batches(ask, pads, providers, result, budget):
     """Ask each provider for the pads it covers, in batches; fall through on failure.
 
-    `ask(provider, points)` returns {pad_key: answer}. `budget` is a one-item list with the
-    requests left, or None for no cap. Returns the good answers as (provider, point, answer)
-    and the pads that no provider served.
+    `ask(provider, points)` returns {pad_key: answer}. `budget` limits the requests.
+    Returns the good answers as (provider, point, answer) and the pads that no provider served.
     """
     remaining = dict(pads)  # pad_key -> Point
     answers = []
+
+    def on_request() -> None:
+        result.requests += 1
+
     for provider in providers:
         mine = [p for p in remaining.values() if provider.covers(p)]
         for batch in chunks(mine, conf.get("BATCH_SIZE")):
-            if budget is not None and budget[0] <= 0:
+            if not budget.take():
                 result.truncated = True
                 return answers, remaining
-            if budget is not None:
-                budget[0] -= 1
-            result.requests += 1
-            try:
-                answer = ask(provider, batch)
-            except ProviderError as exc:
-                result.count_error(exc)
+            answer = fetch_ask(
+                provider, lambda p, batch=batch: ask(p, batch), on_request, result.count_error
+            )
+            if answer is None:
                 continue
             for point in batch:
                 if point.key in answer:
@@ -157,7 +174,7 @@ def refresh_due_forecasts(
     """
     result = RefreshResult()
     providers = load_providers() if providers is None else providers
-    budget = None if max_requests is None else [max_requests]
+    budget = Budget(max_requests)
 
     upcoming: dict[str, list[LaunchSpec]] = defaultdict(list)
     live: dict[str, list[LaunchSpec]] = defaultdict(list)

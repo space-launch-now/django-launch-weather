@@ -33,7 +33,10 @@ def run_tick(
     for spec in past:
         if spec.key in done:
             continue
-        if take_liftoff(spec, now, providers, tick):
+        row, outcome = take_liftoff(spec, now, providers)
+        tick.liftoff_requests += outcome.requests
+        tick.liftoff_errors += outcome.errors
+        if row:
             tick.liftoff_written += 1
         elif now - spec.net > LEFT_LIST_BACKFILL:
             tick.liftoff_left_for_backfill += 1
