@@ -106,13 +106,12 @@ class OpenMeteoProvider:
         return result
 
     def archive(self, point: Point, start: date, end: date) -> list[Reading]:
-        # IFS covers 2017 on, ERA5-Land before. A range that spans the line is split.
+        # IFS covers 2017 on, ERA5 before. `era5_seamless` returns every archive variable;
+        # `era5_land` returns temperature only. A range that spans the line is split.
         readings: list[Reading] = []
         if start < IFS_START:
             era_end = min(end, date(2016, 12, 31))
-            readings += self._archive_call(
-                point, start, era_end, conf.get("ARCHIVE_ERA5_LAND_MODEL")
-            )
+            readings += self._archive_call(point, start, era_end, conf.get("ARCHIVE_ERA5_MODEL"))
         if end >= IFS_START:
             ifs_start = max(start, IFS_START)
             readings += self._archive_call(point, ifs_start, end, conf.get("ARCHIVE_IFS_MODEL"))

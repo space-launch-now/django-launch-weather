@@ -65,8 +65,8 @@ Set one dict, `LAUNCH_WEATHER`. Every key is optional.
 | `CADENCE` | see below | Seconds between refreshes, by distance to NET. |
 | `HOURLY_BEFORE` | `6` | Hours before `window_start` in the `hourly` list of a forecast row. |
 | `HOURLY_AFTER` | `6` | Hours after `window_end` in that list. The list holds at most 36 points. |
-| `ARCHIVE_IFS_MODEL` | `"ecmwf_ifs"` | Open-Meteo archive model for 2017 on. Unverified name. |
-| `ARCHIVE_ERA5_LAND_MODEL` | `"era5_land"` | Archive model before 2017. Unverified name. |
+| `ARCHIVE_IFS_MODEL` | `"ecmwf_ifs"` | Open-Meteo archive model for 2017 on. Recorded against the paid host. |
+| `ARCHIVE_ERA5_MODEL` | `"era5_seamless"` | Archive model before 2017. It returns every archive variable. `era5_land` returns temperature only. |
 | `REQUEST_TIMEOUT` | `30` | Seconds. |
 
 `CADENCE` defaults: `within_24h` 1800, `within_7d` 10800, `within_horizon` 21600,

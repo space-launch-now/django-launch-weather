@@ -97,7 +97,33 @@ def test_archive_ifs_from_2017(stub):
     assert out[0].model_name == "ecmwf_ifs"
 
 
-def test_archive_era5_land_before_2017_with_null_gusts(stub):
+def test_archive_before_2017_uses_era5_seamless_and_fills_every_variable(stub):
+    p, adapter = provider(stub)
+    adapter.queue(load("archive_era5_seamless"))
+    out = p.archive(A, date(2010, 6, 1), date(2010, 6, 1))
+    assert adapter.host() == "archive-api.open-meteo.com"
+    assert adapter.query()["models"] == "era5_seamless"
+    assert len(out) == 24
+    r = out[0]
+    assert r.model_name == "era5_seamless"
+    for field in (
+        "temperature_c wind_speed_ms wind_gust_ms wind_direction_deg cloud_cover_pct "
+        "cloud_low_pct cloud_mid_pct cloud_high_pct weather_code"
+    ).split():
+        assert getattr(r, field) is not None, field
+    assert r.precip_probability_pct is None
+
+
+def test_archive_1961_pad_day_has_data(stub):
+    p, adapter = provider(stub)
+    adapter.queue(load("archive_era5_seamless_1961"))
+    out = p.archive(Point("baikonur", 45.92, 63.342), date(1961, 4, 12), date(1961, 4, 12))
+    assert adapter.query()["start_date"] == "1961-04-12"
+    assert len(out) == 24 and out[0].wind_gust_ms == 3.6 and out[0].weather_code == 0
+
+
+def test_archive_era5_land_model_setting_parses_all_null_reply(stub, settings):
+    settings.LAUNCH_WEATHER = {"ARCHIVE_ERA5_MODEL": "era5_land"}
     p, adapter = provider(stub)
     adapter.queue(load("archive_era5_land"))
     out = p.archive(A, date(2010, 6, 1), date(2010, 6, 1))
@@ -111,10 +137,10 @@ def test_archive_era5_land_before_2017_with_null_gusts(stub):
 
 def test_archive_range_across_2017_makes_two_calls(stub):
     p, adapter = provider(stub)
-    adapter.queue(load("archive_era5_land"))
+    adapter.queue(load("archive_era5_seamless"))
     adapter.queue(load("archive_ifs"))
     out = p.archive(A, date(2016, 12, 31), date(2017, 1, 2))
-    assert [adapter.query(i)["models"] for i in (0, 1)] == ["era5_land", "ecmwf_ifs"]
+    assert [adapter.query(i)["models"] for i in (0, 1)] == ["era5_seamless", "ecmwf_ifs"]
     assert adapter.query(0)["end_date"] == "2016-12-31"
     assert adapter.query(1)["start_date"] == "2017-01-01"
     assert len(out) == 48

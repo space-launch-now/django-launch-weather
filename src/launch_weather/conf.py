@@ -24,7 +24,7 @@ DEFAULTS: dict[str, Any] = {
     "HOURLY_AFTER": 6,
     # UNVERIFIED: the Open-Meteo docs name these datasets but not their API values.
     "ARCHIVE_IFS_MODEL": "ecmwf_ifs",
-    "ARCHIVE_ERA5_LAND_MODEL": "era5_land",
+    "ARCHIVE_ERA5_MODEL": "era5_seamless",
     "REQUEST_TIMEOUT": 30,
 }
 
